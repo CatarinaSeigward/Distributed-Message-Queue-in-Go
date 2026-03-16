@@ -1,0 +1,71 @@
+version: "3.8"
+services:
+  gomq1:
+    build: ..
+    command: >
+      gomqd
+        --node-id 1
+        --tcp-addr 0.0.0.0:4150
+        --cluster
+        --cluster-addr 0.0.0.0:4160
+        --cluster-peers "2:gomq2:4160,3:gomq3:4160"
+        --data-dir /data
+        --metrics-addr 0.0.0.0:9100
+    ports:
+      - "4150:4150"
+      - "9100:9100"
+    volumes:
+      - gomq1-data:/data
+
+  gomq2:
+    build: ..
+    command: >
+      gomqd
+        --node-id 2
+        --tcp-addr 0.0.0.0:4150
+        --cluster
+        --cluster-addr 0.0.0.0:4160
+        --cluster-peers "1:gomq1:4160,3:gomq3:4160"
+        --data-dir /data
+        --metrics-addr 0.0.0.0:9100
+    ports:
+      - "4250:4150"
+      - "9200:9100"
+    volumes:
+      - gomq2-data:/data
+
+  gomq3:
+    build: ..
+    command: >
+      gomqd
+        --node-id 3
+        --tcp-addr 0.0.0.0:4150
+        --cluster
+        --cluster-addr 0.0.0.0:4160
+        --cluster-peers "1:gomq1:4160,2:gomq2:4160"
+        --data-dir /data
+        --metrics-addr 0.0.0.0:9100
+    ports:
+      - "4350:4150"
+      - "9300:9100"
+    volumes:
+      - gomq3-data:/data
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+
+volumes:
+  gomq1-data:
+  gomq2-data:
+  gomq3-data:
